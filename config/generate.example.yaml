@@ -1,0 +1,14 @@
+﻿generate:
+  input:
+    ddl_root_dir: "output/extracted_ddl"
+  output:
+    terraform_repo_dir: "output/bq_terraform_repo"
+    overwrite: true
+  bigquery:
+    project_id: "my-gcp-project"
+    location: "US"
+    dataset_id: "migrated_sqlserver"
+  naming:
+    table_prefix: ""
+    view_prefix: ""
+    routine_prefix: ""

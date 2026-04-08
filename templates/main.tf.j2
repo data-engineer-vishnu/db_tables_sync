@@ -1,0 +1,64 @@
+﻿resource "google_bigquery_dataset" "dataset" {
+  dataset_id = var.dataset_id
+  location   = var.location
+}
+
+locals {
+  tables = {
+{% for t in tables %}
+    "{{ t.tf_name }}" = {
+      table_id    = "{{ t.table_id }}"
+      schema_json = <<-EOT
+{{ t.schema_json }}
+EOT
+    }
+{% endfor %}
+  }
+
+  views = {
+{% for v in views %}
+    "{{ v.tf_name }}" = {
+      table_id   = "{{ v.table_id }}"
+      query_file = "{{ v.query_file }}"
+    }
+{% endfor %}
+  }
+
+  routines = {
+{% for r in routines %}
+    "{{ r.tf_name }}" = {
+      routine_id      = "{{ r.routine_id }}"
+      routine_type    = "{{ r.routine_type }}"
+      definition_file = "{{ r.definition_file }}"
+    }
+{% endfor %}
+  }
+}
+
+resource "google_bigquery_table" "tables" {
+  for_each   = local.tables
+  dataset_id = google_bigquery_dataset.dataset.dataset_id
+  table_id   = each.value.table_id
+  schema     = each.value.schema_json
+}
+
+resource "google_bigquery_table" "views" {
+  for_each             = local.views
+  dataset_id           = google_bigquery_dataset.dataset.dataset_id
+  table_id             = each.value.table_id
+  deletion_protection  = false
+
+  view {
+    query          = file("${path.module}/${each.value.query_file}")
+    use_legacy_sql = false
+  }
+}
+
+resource "google_bigquery_routine" "routines" {
+  for_each      = local.routines
+  dataset_id    = google_bigquery_dataset.dataset.dataset_id
+  routine_id    = each.value.routine_id
+  routine_type  = each.value.routine_type
+  language      = "SQL"
+  definition_body = file("${path.module}/${each.value.definition_file}")
+}

@@ -1,0 +1,11 @@
+﻿output "dataset_id" {
+  value = google_bigquery_dataset.dataset.dataset_id
+}
+
+output "table_ids" {
+  value = [for t in google_bigquery_table.tables : t.table_id]
+}
+
+output "routine_ids" {
+  value = [for r in google_bigquery_routine.routines : r.routine_id]
+}
